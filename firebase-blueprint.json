@@ -1,0 +1,41 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Student record with face recognition data and parent contact info.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the student" },
+        "nim": { "type": "string", "description": "Student identification number" },
+        "parentPhone": { "type": "string", "description": "WhatsApp number of the parent/guardian" },
+        "faceDescriptor": { "type": "array", "description": "Serialized face recognition descriptor (128 floats)" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "nim", "parentPhone", "faceDescriptor"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Daily attendance logs.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "description": "Reference to the student document ID" },
+        "name": { "type": "string", "description": "Student name" },
+        "nim": { "type": "string", "description": "Student NIM" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["HADIR"], "description": "Attendance status" },
+        "dateKey": { "type": "string", "description": "YYYY-MM-DD for duplicate prevention" }
+      },
+      "required": ["studentId", "name", "nim", "timestamp", "status", "dateKey"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": "Student",
+      "description": "Collection of Registered Students"
+    },
+    "/attendance/{attendanceId}": {
+      "schema": "Attendance",
+      "description": "Collection of Daily Attendance Logs"
+    }
+  }
+}

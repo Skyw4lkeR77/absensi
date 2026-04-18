@@ -1,0 +1,6 @@
+{
+  "name": "Face-Attend AI",
+  "description": "Modern real-time student attendance system with face recognition and automated WhatsApp integration.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": []
+}

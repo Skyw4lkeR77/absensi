@@ -1,0 +1,86 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: students
+// Document ID: auto-generated
+// Fields:
+//   - name: string (required) - Student's full name
+//   - nim: string (required) - Student's identification number
+//   - parentPhone: string (required) - Parent's WhatsApp number
+//   - faceDescriptor: array of numbers (required) - 128-dimensional face encoding
+//   - createdAt: timestamp (required)
+//
+// Collection: attendance
+// Document ID: auto-generated or composite
+// Fields:
+//   - studentId: string (required) - Reference to student
+//   - name: string (required)
+//   - nim: string (required)
+//   - timestamp: timestamp (required)
+//   - status: string (required, 'HADIR')
+//   - dateKey: string (required, 'YYYY-MM-DD') - For uniqueness check
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      // For this app, we'll allow the default admin email or any user with role 'admin'
+      return isAuthenticated() && (
+        request.auth.token.email == "dfauzan661@gmail.com" || 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin"
+      );
+    }
+
+    function isValidStudent(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.nim is string && data.nim.size() > 0 && data.nim.size() < 50 &&
+             data.parentPhone is string && data.parentPhone.size() >= 10 &&
+             data.faceDescriptor is list && data.faceDescriptor.size() == 128;
+    }
+
+    function isValidAttendance(data) {
+      return data.studentId is string &&
+             data.name is string &&
+             data.nim is string &&
+             data.status == "HADIR" &&
+             data.dateKey.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Students Collection
+    match /students/{studentId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidStudent(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Attendance Collection
+    match /attendance/{attendanceId} {
+      allow read: if isAuthenticated();
+      // Allow creation if authenticated (the app sends attendance)
+      allow create: if isAuthenticated() && isValidAttendance(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    // Users Collection (for roles)
+    match /users/{userId} {
+      allow read: if request.auth.uid == userId || isAdmin();
+      allow write: if isAdmin();
+    }
+  }
+}
